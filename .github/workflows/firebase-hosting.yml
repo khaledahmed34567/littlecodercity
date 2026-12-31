@@ -31,11 +31,19 @@ jobs:
         run: |
           rm -rf public
           mkdir public
-          for file in config.js index.html legal.html main.js parent.html play.html robots.txt sitemap.xml googlec2df2677c632442d.html; do
+          files="config.js index.html legal.html main.js parent.html play.html robots.txt sitemap.xml googlec2df2677c632442d.html manifest.json icon-192.png icon-512.png"
+          for file in $files; do
             test -f "$file" && test ! -L "$file"
             cp "$file" "public/$file"
           done
-          test "$(find public -type f | wc -l)" -eq 9
+          mkdir -p public/fonts
+          for f in fonts/*.otf fonts/*.ttf fonts/*.woff fonts/*.woff2; do
+            [ -e "$f" ] || continue
+            test ! -L "$f"
+            cp "$f" "public/fonts/"
+          done
+          expected=$(( $(echo $files | wc -w) + $(find fonts -maxdepth 1 -type f | wc -l) ))
+          test "$(find public -type f | wc -l)" -eq "$expected"
           test "$(find public -type l | wc -l)" -eq 0
       - name: Deploy Hosting only
         run: npx --yes firebase-tools@15.37.0 deploy --only hosting --project khuwaylid-abc23 --non-interactive
